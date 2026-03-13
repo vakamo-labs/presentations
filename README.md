@@ -83,11 +83,7 @@ presentations/
 
 ```bash
 # From repo root
-python3 -m http.server 8571
-
-# Open in browser
-open http://localhost:8571/           # Landing page
-open http://localhost:8571/wap/       # WAP presentation
+python3 -m http.server 8571 & open http://localhost:8571/
 ```
 
 ## QR Codes
