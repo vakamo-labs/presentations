@@ -1,15 +1,8 @@
 set shell := ["bash", "-c"]
 
-# Default: start local server and open landing page
-default: serve
-
-# Start local dev server and open in browser
-serve:
-    python3 -m http.server 8571 & open http://localhost:8571/
-
-# Open a specific presentation (e.g. just open wap)
-open name:
-    open http://localhost:8571/{{name}}/
+# Start local dev server and open in browser (optionally pass a presentation name)
+open name="":
+    python3 -m http.server 8571 & open http://localhost:8571/{{name}}
 
 # Generate a QR code: just qr https://example.com qr-name
 qr url name:

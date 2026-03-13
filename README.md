@@ -82,7 +82,7 @@ presentations/
 ## Local Development
 
 ```bash
-just              # Start server + open browser
+just open         # Start server + open landing page
 just open wap     # Open specific presentation
 just stop         # Kill the server
 just qr https://example.com qr-name   # Generate a QR code
