@@ -120,7 +120,7 @@
           <ul>
             <li class="fragment fade-right">Entry point — maps <strong>table names</strong> to metadata file locations</li>
             <li class="fragment fade-right">Implementation: <code>REST Catalog</code></li>
-            <li class="fragment fade-right">Provides <strong>atomic swap</strong> of metadata pointer on commit</li>
+            <li class="fragment fade-right">Server-side <strong>deconflicting</strong> — incremental commits, no swap-and-retry</li>
             <li class="fragment fade-right">Enables <strong>multi-table transactions</strong> (catalog-level)</li>
           </ul>
         </div>
@@ -200,7 +200,7 @@
           </div>
           <div class="takeaway fragment zoom-in">
             <div class="takeaway-icon">🔄</div>
-            <div class="takeaway-text"><strong>ACID Transactions</strong><br>Atomic metadata swaps via catalog</div>
+            <div class="takeaway-text"><strong>ACID Transactions</strong><br>Server-side deconflicting with incremental commits</div>
           </div>
         </div>
       </section>
