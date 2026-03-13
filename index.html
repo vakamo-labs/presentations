@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Presentations — Vakamo Inc</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: #091f34;
+      color: #bcd4eb;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 60px 24px;
+    }
+    h1 {
+      font-size: 2em;
+      font-weight: 700;
+      margin-bottom: 0.3em;
+      color: #fff;
+    }
+    .subtitle {
+      color: #8da5ba;
+      font-size: 1em;
+      margin-bottom: 2.5em;
+    }
+    .presentations {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 24px;
+      width: 100%;
+      max-width: 900px;
+    }
+    .card {
+      background: rgba(30, 52, 72, 0.6);
+      border: 1px solid #32485c;
+      border-radius: 12px;
+      padding: 28px 24px;
+      text-decoration: none;
+      color: inherit;
+      transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
+    }
+    .card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+      border-color: #0097fb;
+    }
+    .card h2 {
+      font-size: 1.2em;
+      color: #fff;
+      margin-bottom: 0.4em;
+    }
+    .card p {
+      font-size: 0.85em;
+      color: #8da5ba;
+      line-height: 1.5;
+    }
+    .card .tag {
+      display: inline-block;
+      margin-top: 12px;
+      font-size: 0.7em;
+      background: rgba(0, 151, 251, 0.15);
+      color: #0097fb;
+      padding: 3px 10px;
+      border-radius: 20px;
+    }
+    .footer {
+      margin-top: 4em;
+      font-size: 0.8em;
+      color: #5d7389;
+    }
+  </style>
+</head>
+<body>
+  <h1>Presentations</h1>
+  <p class="subtitle">Vakamo Inc</p>
+
+  <div class="presentations">
+
+    <a href="wap/" class="card">
+      <h2>Apache Iceberg — WAP & Restore</h2>
+      <p>Write-Audit-Publish pattern, branching at the metadata level, tag-based backup strategy, and instant rollback with Lakekeeper.</p>
+      <span class="tag">Apache Iceberg</span>
+    </a>
+
+    <!-- Add future presentations here:
+    <a href="next-topic/" class="card">
+      <h2>Next Topic Title</h2>
+      <p>Short description of the presentation.</p>
+      <span class="tag">Category</span>
+    </a>
+    -->
+
+  </div>
+
+  <p class="footer">© Vakamo Inc</p>
+</body>
+</html>

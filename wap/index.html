@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Apache Iceberg Architecture</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reveal.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/theme/black.css">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- PDF Export Button -->
+  <button id="pdf-export" title="Export to PDF" aria-label="Export to PDF">⬇ PDF</button>
+
+  <!-- Hamburger Navigation -->
+  <nav id="slide-nav">
+    <button id="nav-toggle" aria-label="Slide menu">
+      <span></span><span></span><span></span>
+    </button>
+    <div id="nav-panel">
+      <div id="nav-header">Go to slide</div>
+      <ul id="nav-list"></ul>
+    </div>
+  </nav>
+
+  <!-- Global Footer -->
+  <div id="slide-footer">
+    <div class="footer-left">
+      <img src="lakekeeper-logo.svg" alt="Lakekeeper" class="footer-logo">
+    </div>
+    <div class="footer-center">
+      <span class="footer-company">Vakamo Inc</span>
+    </div>
+    <div class="footer-right"></div>
+  </div>
+
+  <div class="reveal">
+    <div class="slides">
+
+      <!-- Title Slide -->
+      <section data-nav-title="Title">
+        <h1 class="title-glow">Apache Iceberg</h1>
+        <h3 class="subtitle">Table Format Architecture</h3>
+        <p class="presented-by">presented by <strong>Vakamo Inc</strong></p>
+        <p class="hint">Press <kbd>→</kbd> or <kbd>Space</kbd> to navigate</p>
+      </section>
+
+      <!-- Overview Slide -->
+      <section data-nav-title="Overview" style="font-size:0.85em;">
+        <h2>How Iceberg is Built Up</h2>
+        <p class="description">A layered architecture from <strong>Catalog</strong> down to <strong>Data Files</strong></p>
+        <div class="layer-stack">
+          <div class="layer-preview catalog-color fragment fade-up">Catalog</div>
+          <div class="arrow-down fragment fade-up">▼</div>
+          <div class="layer-preview metadata-color fragment fade-up">Metadata File</div>
+          <div class="arrow-down fragment fade-up">▼</div>
+          <div class="layer-preview manifest-list-color fragment fade-up">Manifest List</div>
+          <div class="arrow-down fragment fade-up">▼</div>
+          <div class="layer-preview manifest-color fragment fade-up">Manifest Files</div>
+          <div class="arrow-down fragment fade-up">▼</div>
+          <div class="layer-preview parquet-color fragment fade-up">Data Files (Parquet)</div>
+        </div>
+      </section>
+
+      <!-- Full Diagram Slide -->
+      <section data-nav-title="Architecture Diagram" style="font-size:0.8em;">
+        <h2 style="margin-bottom:0.1em">Iceberg Table Format</h2>
+        <div class="iceberg-diagram">
+
+          <!-- CATALOG -->
+          <div class="dia-row fragment fade-down" data-fragment-index="1">
+            <div class="dia-node catalog-node">📚 Catalog<span class="dia-sub">REST Catalog</span></div>
+          </div>
+
+          <div class="dia-arrow fragment fade-in" data-fragment-index="2" style="--clr:var(--catalog)"><span class="dia-arrow-label">points to current metadata</span></div>
+
+          <!-- METADATA -->
+          <div class="dia-row fragment fade-down" data-fragment-index="3">
+            <div class="dia-node metadata-node">📄 Metadata File<span class="dia-sub">v1.metadata.json</span></div>
+            <div class="dia-node metadata-node faded-node">📄 Metadata File<span class="dia-sub">v2.metadata.json</span></div>
+          </div>
+
+          <div class="dia-arrow fragment fade-in" data-fragment-index="4" style="--clr:var(--metadata)"><span class="dia-arrow-label">snapshot → manifest list</span></div>
+
+          <!-- MANIFEST LIST -->
+          <div class="dia-row fragment fade-down" data-fragment-index="5">
+            <div class="dia-node manifest-list-node">📋 Manifest List<span class="dia-sub">snap-*.avro</span></div>
+            <div class="dia-node manifest-list-node">📋 Manifest List<span class="dia-sub">snap-*.avro</span></div>
+          </div>
+
+          <div class="dia-arrow fragment fade-in" data-fragment-index="6" style="--clr:var(--manifest-list)"><span class="dia-arrow-label">lists manifest files</span></div>
+
+          <!-- MANIFEST FILES -->
+          <div class="dia-row fragment fade-down" data-fragment-index="7">
+            <div class="dia-node manifest-node">📦 Manifest<span class="dia-sub">*.avro — stats</span></div>
+            <div class="dia-node manifest-node">📦 Manifest<span class="dia-sub">*.avro — partitions</span></div>
+            <div class="dia-node manifest-node">📦 Manifest<span class="dia-sub">*.avro — deletes</span></div>
+          </div>
+
+          <div class="dia-arrow fragment fade-in" data-fragment-index="8" style="--clr:var(--manifest)"><span class="dia-arrow-label">tracks data files</span></div>
+
+          <!-- DATA FILES -->
+          <div class="dia-row fragment fade-down" data-fragment-index="9">
+            <div class="dia-node dia-sm parquet-node">🗂️ .parquet</div>
+            <div class="dia-node dia-sm parquet-node">🗂️ .parquet</div>
+            <div class="dia-node dia-sm parquet-node">🗂️ .parquet</div>
+            <div class="dia-node dia-sm parquet-node">🗂️ .parquet</div>
+            <div class="dia-node dia-sm parquet-node">🗂️ .parquet</div>
+            <div class="dia-node dia-sm parquet-node">🗂️ .parquet</div>
+          </div>
+          <div class="dia-storage fragment fade-in" data-fragment-index="9">Object Storage — S3 / GCS / HDFS / ADLS</div>
+
+        </div>
+      </section>
+
+      <!-- Detail: Catalog -->
+      <section data-nav-title="Catalog">
+        <h2 class="catalog-color">📚 Catalog</h2>
+        <div class="detail-card catalog-border">
+          <ul>
+            <li class="fragment fade-right">Entry point — maps <strong>table names</strong> to metadata file locations</li>
+            <li class="fragment fade-right">Implementation: <code>REST Catalog</code></li>
+            <li class="fragment fade-right">Provides <strong>atomic swap</strong> of metadata pointer on commit</li>
+            <li class="fragment fade-right">Enables <strong>multi-table transactions</strong> (catalog-level)</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- Detail: Metadata File -->
+      <section data-nav-title="Metadata File">
+        <h2 class="metadata-color">📄 Metadata File</h2>
+        <div class="detail-card metadata-border">
+          <ul>
+            <li class="fragment fade-right"><strong>JSON</strong> file — immutable once written</li>
+            <li class="fragment fade-right">Contains: table schema, partition spec, sort order</li>
+            <li class="fragment fade-right">Holds list of <strong>snapshots</strong> (each pointing to a manifest list)</li>
+            <li class="fragment fade-right">New metadata file created on every <strong>schema change</strong> or <strong>commit</strong></li>
+            <li class="fragment fade-right">Enables <strong>time-travel</strong> queries across versions</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- Detail: Manifest List -->
+      <section data-nav-title="Manifest List">
+        <h2 class="manifest-list-color">📋 Manifest List</h2>
+        <div class="detail-card manifest-list-border">
+          <ul>
+            <li class="fragment fade-right"><strong>Avro</strong> file — one per snapshot</li>
+            <li class="fragment fade-right">Lists all <strong>manifest files</strong> that make up the snapshot</li>
+            <li class="fragment fade-right">Stores partition-level <strong>summary stats</strong> for pruning</li>
+            <li class="fragment fade-right">Tracks which manifests were <strong>added</strong> vs <strong>existing</strong></li>
+            <li class="fragment fade-right">Filename pattern: <code>snap-&lt;snapshot-id&gt;-*.avro</code></li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- Detail: Manifest File -->
+      <section data-nav-title="Manifest File">
+        <h2 class="manifest-color">📦 Manifest File</h2>
+        <div class="detail-card manifest-border">
+          <ul>
+            <li class="fragment fade-right"><strong>Avro</strong> file — tracks a subset of data files</li>
+            <li class="fragment fade-right">Each entry: file path, partition data, record count</li>
+            <li class="fragment fade-right">Stores <strong>column-level min/max</strong> stats → scan planning</li>
+            <li class="fragment fade-right">Marks files as <code>ADDED</code>, <code>EXISTING</code>, or <code>DELETED</code></li>
+            <li class="fragment fade-right">Enables <strong>file-level pruning</strong> without opening data files</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- Detail: Data Files -->
+      <section data-nav-title="Data Files">
+        <h2 class="parquet-color">🗂️ Data Files (Parquet)</h2>
+        <div class="detail-card parquet-border">
+          <ul>
+            <li class="fragment fade-right">Actual data stored as <strong>Apache Parquet</strong> (or ORC / Avro)</li>
+            <li class="fragment fade-right">Columnar format → efficient analytical queries</li>
+            <li class="fragment fade-right">Lives on object storage: <code>S3</code>, <code>GCS</code>, <code>ADLS</code>, <code>HDFS</code></li>
+            <li class="fragment fade-right">Iceberg <strong>never modifies</strong> data files — always copy-on-write or merge-on-read</li>
+            <li class="fragment fade-right">Supports <strong>row-level deletes</strong> via positional & equality delete files</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- Summary Slide -->
+      <section data-nav-title="Key Takeaways" style="font-size:0.7em;">
+        <h2>Key Takeaways</h2>
+        <div class="takeaway-grid">
+          <div class="takeaway fragment zoom-in">
+            <div class="takeaway-icon">🔒</div>
+            <div class="takeaway-text"><strong>Immutability</strong><br>Files are never modified — new files are written</div>
+          </div>
+          <div class="takeaway fragment zoom-in">
+            <div class="takeaway-icon">⏱️</div>
+            <div class="takeaway-text"><strong>Time Travel</strong><br>Snapshots enable querying historical data</div>
+          </div>
+          <div class="takeaway fragment zoom-in">
+            <div class="takeaway-icon">⚡</div>
+            <div class="takeaway-text"><strong>Scan Planning</strong><br>Stats at every level enable fast pruning</div>
+          </div>
+          <div class="takeaway fragment zoom-in">
+            <div class="takeaway-icon">🔄</div>
+            <div class="takeaway-text"><strong>ACID Transactions</strong><br>Atomic metadata swaps via catalog</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- WAP: Write-Audit-Publish Flow -->
+      <section data-nav-title="WAP Flow">
+        <h2>Write → Audit → Publish</h2>
+        <div class="wap-flow">
+          <div class="wap-step fragment fade-up" data-fragment-index="1">
+            <div class="wap-step-num">1</div>
+            <div class="wap-step-title">Write</div>
+            <div class="wap-step-desc">Write data to an <strong>audit branch</strong><br>— isolated from production readers</div>
+          </div>
+          <div class="wap-arrow fragment fade-in" data-fragment-index="2">→</div>
+          <div class="wap-step fragment fade-up" data-fragment-index="2">
+            <div class="wap-step-num">2</div>
+            <div class="wap-step-title">Audit</div>
+            <div class="wap-step-desc">Run quality checks, validations,<br>preview data on the branch</div>
+          </div>
+          <div class="wap-arrow fragment fade-in" data-fragment-index="3">→</div>
+          <div class="wap-step fragment fade-up" data-fragment-index="3">
+            <div class="wap-step-num">3</div>
+            <div class="wap-step-title">Publish</div>
+            <div class="wap-step-desc">Fast-forward <code>main</code> to the<br>audited snapshot — atomic &amp; safe</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- WAP: How Branches Work -->
+      <section data-nav-title="How Branches Work">
+        <h2>How Branches Work</h2>
+        <div class="detail-card catalog-border">
+          <ul>
+            <li class="fragment fade-right">A <strong>branch</strong> is a mutable ref — it points to a snapshot and advances with each commit</li>
+            <li class="fragment fade-right"><code>main</code> is the default branch — all queries read from it unless told otherwise</li>
+            <li class="fragment fade-right">Create a branch: <code>CREATE BRANCH audit_branch</code></li>
+            <li class="fragment fade-right">Write to it: <code>SET spark.wap.branch = 'audit_branch'</code></li>
+            <li class="fragment fade-right">Commits on the branch stay <strong>isolated</strong> from <code>main</code> until explicitly merged</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- WAP: Metadata Impact -->
+      <section data-nav-title="WAP Metadata Impact">
+        <h2>WAP — What Happens at the Metadata Level</h2>
+
+        <div class="wap-meta-diagram">
+
+          <!-- Step 1: Initial state — main → S3 -->
+          <div class="wm-step fragment fade-in" data-fragment-index="1">
+            <div class="wm-step-label">Initial State</div>
+            <div class="wm-row">
+              <div class="wm-node wm-catalog">📚 Catalog<span class="wm-sub">main → S3</span></div>
+              <div class="wm-arrow">→</div>
+              <div class="wm-node wm-metadata">📄 v3.metadata.json<span class="wm-sub">refs: { main → snap-3 }</span></div>
+              <div class="wm-arrow">→</div>
+              <div class="wm-node wm-manifest-list">📋 snap-3.avro</div>
+              <div class="wm-arrow">→</div>
+              <div class="wm-node wm-manifest">📦 manifest-3.avro</div>
+              <div class="wm-arrow">→</div>
+              <div class="wm-node wm-parquet">🗂️ data-*.parquet</div>
+            </div>
+          </div>
+
+          <!-- Step 2: Create branch -->
+          <div class="wm-step fragment fade-in" data-fragment-index="2">
+            <div class="wm-step-label wm-label-branch">CREATE BRANCH audit</div>
+            <div class="wm-row">
+              <div class="wm-node wm-catalog">📚 Catalog<span class="wm-sub">main → S3</span></div>
+              <div class="wm-arrow">→</div>
+              <div class="wm-node wm-metadata wm-new">📄 v4.metadata.json<span class="wm-sub">refs: { main → snap-3,<br><strong class="wm-hl-audit">audit → snap-3</strong> }</span></div>
+              <div class="wm-note">← new JSON file<br>with branch ref added</div>
+            </div>
+          </div>
+
+          <!-- Step 3: Write S4 on audit -->
+          <div class="wm-step fragment fade-in" data-fragment-index="3">
+            <div class="wm-step-label wm-label-write">WRITE S4 on audit</div>
+            <div class="wm-row">
+              <div class="wm-node wm-metadata wm-new">📄 v5.metadata.json<span class="wm-sub">refs: { main → snap-3,<br><strong class="wm-hl-audit">audit → snap-4</strong> }</span></div>
+              <div class="wm-arrow">→</div>
+              <div class="wm-node wm-manifest-list wm-new">📋 snap-4.avro</div>
+              <div class="wm-arrow">→</div>
+              <div class="wm-node wm-manifest wm-new">📦 manifest-4.avro</div>
+              <div class="wm-arrow">→</div>
+              <div class="wm-node wm-parquet wm-new">🗂️ data-4-*.parquet</div>
+            </div>
+          </div>
+
+          <!-- Step 4: Write S5 on audit -->
+          <div class="wm-step fragment fade-in" data-fragment-index="4">
+            <div class="wm-step-label wm-label-write">WRITE S5 on audit</div>
+            <div class="wm-row">
+              <div class="wm-node wm-metadata wm-new">📄 v6.metadata.json<span class="wm-sub">refs: { main → snap-3,<br><strong class="wm-hl-audit">audit → snap-5</strong> }</span></div>
+              <div class="wm-arrow">→</div>
+              <div class="wm-node wm-manifest-list wm-new">📋 snap-5.avro</div>
+              <div class="wm-arrow">→</div>
+              <div class="wm-node wm-manifest wm-new">📦 manifest-5.avro</div>
+              <div class="wm-arrow">→</div>
+              <div class="wm-node wm-parquet wm-new">🗂️ data-5-*.parquet</div>
+            </div>
+          </div>
+
+          <!-- Step 5: Fast-forward merge -->
+          <div class="wm-step fragment fade-in" data-fragment-index="5">
+            <div class="wm-step-label wm-label-merge">FAST-FORWARD main</div>
+            <div class="wm-row">
+              <div class="wm-node wm-catalog wm-new">📚 Catalog<span class="wm-sub"><strong class="wm-hl-merge">main → S5</strong></span></div>
+              <div class="wm-arrow">→</div>
+              <div class="wm-node wm-metadata wm-new">📄 v7.metadata.json<span class="wm-sub">refs: { <strong class="wm-hl-merge">main → snap-5</strong> }</span></div>
+              <div class="wm-note">← ref pointer moved<br>no data files copied!</div>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- Tags: Backup Strategy -->
+      <section data-nav-title="Tag Strategy">
+        <h2>Tag-Based Backup Strategy</h2>
+        <div class="wap-flow">
+          <div class="wap-step fragment fade-up" data-fragment-index="1">
+            <div class="wap-step-num tag-num">🏷️</div>
+            <div class="wap-step-title">Before Deploy</div>
+            <div class="wap-step-desc">Tag the current snapshot<br><code>CREATE TAG pre_deploy_v42</code></div>
+          </div>
+          <div class="wap-arrow fragment fade-in" data-fragment-index="2">→</div>
+          <div class="wap-step fragment fade-up" data-fragment-index="2">
+            <div class="wap-step-num tag-num">🚀</div>
+            <div class="wap-step-title">Deploy & Monitor</div>
+            <div class="wap-step-desc">Run pipeline, validate results<br>Compare vs. tagged snapshot</div>
+          </div>
+          <div class="wap-arrow fragment fade-in" data-fragment-index="3">→</div>
+          <div class="wap-step fragment fade-up" data-fragment-index="3">
+            <div class="wap-step-num tag-num">✅</div>
+            <div class="wap-step-title">Keep or Rollback</div>
+            <div class="wap-step-desc">All good? Continue.<br>Problem? <code>rollback_to_tag()</code></div>
+          </div>
+        </div>
+        <p class="tag-footer fragment fade-in" data-fragment-index="4">
+          Zero-cost snapshots · Instant rollback · No data duplication
+        </p>
+      </section>
+
+      <!-- Tags: What Are Tags -->
+      <section data-nav-title="Tags">
+        <h2>Tags — Immutable Snapshot Bookmarks</h2>
+        <div class="detail-card metadata-border">
+          <ul>
+            <li class="fragment fade-right">A <strong>tag</strong> is an immutable ref — always points to the same snapshot, forever</li>
+            <li class="fragment fade-right">Create: <code>ALTER TABLE t CREATE TAG pre_release AS OF VERSION 42</code></li>
+            <li class="fragment fade-right">Schema changes, partition updates — the tag still resolves to the original snapshot</li>
+            <li class="fragment fade-right">Use cases: <strong>release markers</strong>, <strong>pre-migration checkpoints</strong>, <strong>audit trail</strong></li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- Tags: Tag + Expire + Rollback -->
+      <section data-nav-title="Tag + Expire + Rollback">
+        <h2>Tag → Expire → Rollback</h2>
+
+        <div class="wap-meta-diagram">
+
+          <!-- Step 1: Initial state -->
+          <div class="wm-step fragment fade-in" data-fragment-index="1">
+            <div class="wm-step-label">Initial State</div>
+            <div class="wm-row">
+              <div class="wm-node wm-catalog">📚 Catalog<span class="wm-sub">main → snap-3</span></div>
+              <div class="wm-arrow">→</div>
+              <div class="wm-node wm-metadata">📄 v3.metadata.json<span class="wm-sub">refs: { main → snap-3 }</span></div>
+              <div class="wm-arrow">→</div>
+              <div class="wm-node wm-parquet">🗂️ data-*.parquet</div>
+            </div>
+          </div>
+
+          <!-- Step 2: Tag snap-3 -->
+          <div class="wm-step fragment fade-in" data-fragment-index="2">
+            <div class="wm-step-label wm-label-tag">🏷️ CREATE TAG</div>
+            <div class="wm-row">
+              <div class="wm-node wm-metadata wm-new">📄 v4<span class="wm-sub">refs: { main → snap-3,<br><strong class="wm-hl-tag">pre_deploy → snap-3</strong> }</span></div>
+              <div class="wm-note">← tag pins snap-3</div>
+            </div>
+          </div>
+
+          <!-- Step 3: Create branch -->
+          <div class="wm-step fragment fade-in" data-fragment-index="3">
+            <div class="wm-step-label wm-label-branch">CREATE BRANCH</div>
+            <div class="wm-row">
+              <div class="wm-node wm-metadata wm-new">📄 v5<span class="wm-sub">refs: { main → snap-3,<br>pre_deploy → snap-3,<br><strong class="wm-hl-audit">audit → snap-3</strong> }</span></div>
+            </div>
+          </div>
+
+          <!-- Step 4: Write on audit -->
+          <div class="wm-step fragment fade-in" data-fragment-index="4">
+            <div class="wm-step-label wm-label-write">WRITE on audit</div>
+            <div class="wm-row">
+              <div class="wm-node wm-metadata wm-new">📄 v6<span class="wm-sub"><strong class="wm-hl-audit">audit → snap-4</strong></span></div>
+              <div class="wm-arrow">→</div>
+              <div class="wm-node wm-parquet wm-new">🗂️ data-4-*.parquet</div>
+            </div>
+          </div>
+
+          <!-- Step 5: Write again -->
+          <div class="wm-step fragment fade-in" data-fragment-index="5">
+            <div class="wm-step-label wm-label-write">WRITE on audit</div>
+            <div class="wm-row">
+              <div class="wm-node wm-metadata wm-new">📄 v7<span class="wm-sub"><strong class="wm-hl-audit">audit → snap-5</strong></span></div>
+              <div class="wm-arrow">→</div>
+              <div class="wm-node wm-parquet wm-new">🗂️ data-5-*.parquet</div>
+            </div>
+          </div>
+
+          <!-- Step 6: Fast-forward -->
+          <div class="wm-step fragment fade-in" data-fragment-index="6">
+            <div class="wm-step-label wm-label-merge">FAST-FORWARD main</div>
+            <div class="wm-row">
+              <div class="wm-node wm-metadata wm-new">📄 v8<span class="wm-sub"><strong class="wm-hl-merge">main → snap-5</strong><br>pre_deploy → snap-3</span></div>
+              <div class="wm-note">← pointer moved</div>
+            </div>
+          </div>
+
+          <!-- Step 7: Expire -->
+          <div class="wm-step fragment fade-in" data-fragment-index="7">
+            <div class="wm-step-label wm-label-danger">🧹 EXPIRE SNAPSHOTS</div>
+            <div class="wm-row">
+              <div class="wm-node wm-expired">📋 <s>snap-4</s><span class="wm-sub">no ref → expired</span></div>
+              <div class="wm-arrow">→</div>
+              <div class="wm-node wm-expired">🗂️ <s>data-4-*.parquet</s><span class="wm-sub">cleaned</span></div>
+              <div class="wm-note">snap-3 safe (tag) ✓<br>snap-5 safe (main) ✓<br><strong class="wm-hl-danger">snap-4 gone</strong></div>
+            </div>
+          </div>
+
+          <!-- Step 8: Rollback -->
+          <div class="wm-step fragment fade-in" data-fragment-index="8">
+            <div class="wm-step-label wm-label-restore">🔄 ROLLBACK TO TAG</div>
+            <div class="wm-row">
+              <div class="wm-node wm-catalog wm-new">📚 Catalog<span class="wm-sub"><strong class="wm-hl-restore">main → snap-3</strong></span></div>
+              <div class="wm-arrow">→</div>
+              <div class="wm-node wm-metadata wm-new">📄 v9<span class="wm-sub"><strong class="wm-hl-restore">main → snap-3</strong><br>pre_deploy → snap-3</span></div>
+              <div class="wm-arrow">→</div>
+              <div class="wm-node wm-parquet">🗂️ data-*.parquet ✓</div>
+              <div class="wm-note">🎯 Back to pre-deploy<br>tag saved snap-3!<br><span style="color:var(--text-dim)">snap-5 → unreferenced<br>next expire cleans it</span></div>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- Demo -->
+      <section data-nav-title="Demo">
+        <h2>Demo Time 🎬</h2>
+        <div class="detail-card metadata-border" style="text-align:center; font-size:1.3em;">
+          <p style="font-size:2.5em; margin:0.2em 0;">🐻</p>
+          <p><em>"Talk is cheap. Show me the code."</em></p>
+          <p style="color:var(--text-muted); font-size:0.7em;">— Linus Torvalds</p>
+        </div>
+      </section>
+
+      <!-- WAP & Tags Takeaways -->
+      <section data-nav-title="WAP & Tags Takeaways" style="font-size:0.7em;">
+        <h2>Key Takeaways — WAP & Restore</h2>
+        <div class="takeaway-grid">
+          <div class="takeaway fragment zoom-in">
+            <div class="takeaway-icon">🔀</div>
+            <div class="takeaway-text"><strong>WAP Branching</strong><br>Write to an isolated branch — production readers never see dirty data</div>
+          </div>
+          <div class="takeaway fragment zoom-in">
+            <div class="takeaway-icon">📄</div>
+            <div class="takeaway-text"><strong>Metadata-Only Ops</strong><br>Branches, tags, and merges are JSON pointer updates — no data is copied</div>
+          </div>
+          <div class="takeaway fragment zoom-in">
+            <div class="takeaway-icon">🏷️</div>
+            <div class="takeaway-text"><strong>Tags Protect Snapshots</strong><br>A tag pins a snapshot so expire can't delete it — your safety net</div>
+          </div>
+          <div class="takeaway fragment zoom-in">
+            <div class="takeaway-icon">🔄</div>
+            <div class="takeaway-text"><strong>Instant Rollback</strong><br>Rollback to a tagged snapshot is a pointer swap — zero data movement</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Thanks -->
+      <section data-nav-title="Thanks">
+        <h2>Thank You! 🙏</h2>
+        <!-- Lakekeeper star CTA -->
+        <div style="display:flex; align-items:center; justify-content:center; gap:50px; margin-top:0.6em;">
+          <div style="text-align:center;">
+            <img src="qr-lakekeeper.svg" alt="QR code" style="width:200px; height:200px; border-radius:8px;">
+          </div>
+          <div style="text-align:left;">
+            <p style="font-size:1.4em; margin-bottom:0.4em;">⭐ Star <strong>Lakekeeper</strong> on GitHub</p>
+            <p><a href="https://github.com/lakekeeper/lakekeeper" target="_blank" style="color:var(--primary); font-size:1em;">github.com/lakekeeper/lakekeeper</a></p>
+            <p style="color:var(--text-muted); font-size:0.75em; margin-top:0.5em;">Open-source Apache Iceberg REST Catalog</p>
+          </div>
+        </div>
+        <!-- Contact subtle -->
+        <div style="display:flex; align-items:center; justify-content:center; gap:30px; margin-top:1.8em; opacity:0.6; font-size:0.65em; color:var(--text-muted);">
+          <span>Viktor Kessler</span>
+          <span>·</span>
+          <a href="mailto:viktor@vakamo.com" style="color:var(--text-muted);">viktor@vakamo.com</a>
+          <span>·</span>
+          <a href="https://www.linkedin.com/in/viktor-kessler" target="_blank" style="color:var(--text-muted);">LinkedIn</a>
+          <img src="qr-linkedin.svg" alt="LinkedIn QR" style="width:50px; height:50px; border-radius:4px;">
+        </div>
+      </section>
+
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reveal.js"></script>
+  <script>
+    Reveal.initialize({
+      hash: true,
+      transition: 'slide',
+      transitionSpeed: 'default',
+      backgroundTransition: 'fade',
+      center: true,
+      controls: true,
+      progress: true,
+      slideNumber: true,
+      keyboard: true,
+      touch: true,
+      width: 1280,
+      height: 720,
+      pdfSeparateFragments: false,
+    });
+
+    // --- Hamburger slide nav ---
+    const toggle = document.getElementById('nav-toggle');
+    const panel  = document.getElementById('nav-panel');
+    const list   = document.getElementById('nav-list');
+
+    function buildMenu() {
+      list.innerHTML = '';
+      const slides = document.querySelectorAll('.reveal .slides > section');
+      slides.forEach((sec, i) => {
+        const title = sec.getAttribute('data-nav-title') || `Slide ${i + 1}`;
+        const li = document.createElement('li');
+        li.textContent = `${i + 1}. ${title}`;
+        li.dataset.index = i;
+        li.addEventListener('click', () => {
+          Reveal.slide(i, 0, 0);
+          panel.classList.remove('open');
+          toggle.classList.remove('open');
+        });
+        list.appendChild(li);
+      });
+    }
+
+    function highlightCurrent() {
+      const idx = Reveal.getIndices().h;
+      list.querySelectorAll('li').forEach((li, i) => {
+        li.classList.toggle('active', i === idx);
+      });
+    }
+
+    toggle.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const opening = !panel.classList.contains('open');
+      panel.classList.toggle('open');
+      toggle.classList.toggle('open');
+      if (opening) highlightCurrent();
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!panel.contains(e.target) && e.target !== toggle) {
+        panel.classList.remove('open');
+        toggle.classList.remove('open');
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        panel.classList.remove('open');
+        toggle.classList.remove('open');
+      }
+    });
+
+    Reveal.on('ready', buildMenu);
+    Reveal.on('slidechanged', highlightCurrent);
+
+    // --- PDF Export ---
+    // If we're in print-pdf mode, auto-trigger the print dialog once ready
+    if (window.location.search.match(/print-pdf/gi)) {
+      Reveal.on('ready', () => {
+        setTimeout(() => window.print(), 1000);
+      });
+    }
+    document.getElementById('pdf-export').addEventListener('click', () => {
+      const url = new URL(window.location.href);
+      url.search = 'print-pdf';
+      url.hash = '';
+      window.open(url.toString(), '_blank');
+    });
+  </script>
+</body>
+</html>
