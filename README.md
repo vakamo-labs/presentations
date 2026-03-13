@@ -82,8 +82,10 @@ presentations/
 ## Local Development
 
 ```bash
-# From repo root
-python3 -m http.server 8571 & open http://localhost:8571/
+just              # Start server + open browser
+just open wap     # Open specific presentation
+just stop         # Kill the server
+just qr https://example.com qr-name   # Generate a QR code
 ```
 
 ## QR Codes
